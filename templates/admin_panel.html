@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel - Orderly</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root { --sidebar: #2c3e50; --hover: #34495e; }
+        body { background: #f8f9fa; }
+        .sidebar { position: fixed; width: 260px; height: 100%; background: var(--sidebar); color: white; padding: 20px; }
+        .sidebar a { color: #ecf0f1; padding: 12px 15px; border-radius: 10px; margin: 8px 0; display: flex; align-items: center; gap: 10px; }
+        .sidebar a:hover, .sidebar a.active { background: var(--hover); }
+        .content { margin-left: 260px; padding: 30px; }
+        .card { border: none; border-radius: 16px; box-shadow: 0 8px 25px rgba(0,0,0,0.08); }
+        .stat-card { padding: 20px; border-radius: 16px; color: white; text-align: center; }
+        .btn-xs { padding: 4px 8px; font-size: 0.75rem; }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <h4 class="text-center mb-4">Orderly Admin</h4>
+    <a href="#menu" class="active">Menu</a>
+    <a href="#staff">Staff</a>
+    <a href="#reservations">Reservations</a>
+    <a href="#orders">Orders</a>
+    <a href="#stats">Statistics</a>
+    <hr>
+    <a href="/" class="text-danger">Logout</a>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-success alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- MENU -->
+    <section id="menu" class="mb-5">
+        <h2>Menu Management</h2>
+        <div class="row">
+            <div class="col-md-5">
+                <div class="card p-4">
+                    <h5>Add Dish</h5>
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_item">
+                        <input type="text" name="name" placeholder="Dish Name" class="form-control mb-2" required>
+                        <input type="number" step="0.01" name="price" placeholder="Price ($)" class="form-control mb-2" required>
+                        <input type="text" name="category" placeholder="Category" class="form-control mb-2" required>
+                        <input type="file" name="photo" class="form-control mb-3">
+                        <button type="submit" class="btn btn-success w-100">Add</button>
+                    </form>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <div class="card p-4">
+                    <h5>Current Dishes</h5>
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-sm">
+                            <thead><tr><th>Name</th><th>Price</th><th>Category</th><th>Action</th></tr></thead>
+                            <tbody>
+                                {% for item in menu_items %}
+                                <tr>
+                                    <td>{{ item.name }}</td>
+                                    <td>${{ item.price }}</td>
+                                    <td>{{ item.category.name }}</td>
+                                    <td>
+                                        <form method="post" style="display:inline;">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_item">
+                                            <input type="hidden" name="item_id" value="{{ item.id }}">
+                                            <button type="submit" class="btn btn-danger btn-xs">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted">No dishes</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- STAFF -->
+    <section id="staff" class="mb-5">
+        <h2>Staff Management</h2>
+        <div class="row">
+            <div class="col-md-5">
+                <div class="card p-4">
+                    <h5>Add Staff Member</h5>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_staff">
+                        <input type="email" name="email" placeholder="Email" class="form-control mb-2" required>
+                        <select name="role" class="form-control mb-3">
+                            <option value="waiter">Waiter</option>
+                            <option value="chef">Chef</option>
+                            <option value="delivery">Delivery</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary w-100">Create (pass: staff123)</button>
+                    </form>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <div class="card p-4">
+                    <h5>Current Team</h5>
+                    <table class="table table-sm">
+                        <thead><tr><th>Email</th><th>Role</th></tr></thead>
+                        <tbody>
+                            {% for s in staff %}
+                            <tr>
+                                <td>{{ s.email }}</td>
+                                <td><span class="badge bg-info">{{ s.get_role_display }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- RESERVATIONS -->
+    <section id="reservations" class="mb-5">
+        <h2>Reservations</h2>
+        <div class="card p-4">
+            <table class="table">
+                <thead><tr><th>Date & Time</th><th>Customer</th><th>People</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for r in reservations %}
+                    <tr>
+                        <td>{{ r.date }} {{ r.time }}</td>
+                        <td>{{ r.user.email }}</td>
+                        <td>{{ r.num_people }}</td>
+                        <td><span class="badge bg-{{ r.status|yesno:'success,warning,danger' }}">{{ r.status|capfirst }}</span></td>
+                        <td>
+                            {% if r.status == 'pending' %}
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="approve_res">
+                                <input type="hidden" name="res_id" value="{{ r.id }}">
+                                <button type="submit" class="btn btn-success btn-xs">Approve</button>
+                            </form>
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="reject_res">
+                                <input type="hidden" name="res_id" value="{{ r.id }}">
+                                <button type="submit" class="btn btn-danger btn-xs">Reject</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ORDERS -->
+    <section id="orders" class="mb-5">
+        <h2>Online Orders</h2>
+        <div class="card p-4">
+            <table class="table table-sm">
+                <thead><tr><th>ID</th><th>Customer</th><th>Total</th><th>Status</th><th>Updated</th></tr></thead>
+                <tbody>
+                    {% for o in orders %}
+                    <tr>
+                        <td>#{{ o.id }}</td>
+                        <td>{{ o.user.email }}</td>
+                        <td>${{ o.total_price }}</td>
+                        <td>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="update_order">
+                                <input type="hidden" name="order_id" value="{{ o.id }}">
+                                <select name="status" onchange="this.form.submit()" class="form-select form-select-sm">
+                                    <option value="pending" {% if o.status == 'pending' %}selected{% endif %}>Pending</option>
+                                    <option value="preparing" {% if o.status == 'preparing' %}selected{% endif %}>Preparing</option>
+                                    <option value="ready" {% if o.status == 'ready' %}selected{% endif %}>Ready</option>
+                                    <option value="delivered" {% if o.status == 'delivered' %}selected{% endif %}>Delivered</option>
+                                </select>
+                            </form>
+                        </td>
+                        <td><small class="text-muted">{{ o.created_at|date:"M d, H:i" }}</small></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- STATS -->
+    <section id="stats">
+        <h2>Statistics</h2>
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="stat-card bg-primary">
+                    <h3>{{ total_orders }}</h3>
+                    <p>Total Orders</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card bg-success">
+                    <h3>${{ total_revenue|floatformat:2 }}</h3>
+                    <p>Total Revenue</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card bg-info">
+                    <h3>{{ top_dish.name|default:"None" }}</h3>
+                    <p>Top Dish</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- SECTION : CREATE SUPERUSER (seulement visible si aucun superuser n'existe) -->
+{% if not has_superuser %}
+<section class="mb-5">
+    <div class="card p-4 bg-warning text-dark">
+        <h4>Create Superuser Account</h4>
+        <p class="mb-3">No admin account detected. Create the main administrator:</p>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_superuser">
+            <div class="row">
+                <div class="col-md-4">
+                    <input type="email" name="email" placeholder="admin@orderly.com" class="form-control mb-2" required>
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="username" placeholder="admin" class="form-control mb-2" required>
+                </div>
+                <div class="col-md-3">
+                    <input type="password" name="password" placeholder="Password" class="form-control mb-2" required>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-dark w-100">Create Superuser</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+{% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard - Orderly</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-dark">
+    <div class="container">
+        <a href="/" class="navbar-brand">Orderly</a>
+        <a href="/admin/" class="btn btn-outline-light">Admin</a>
+    </div>
+</nav>
+
+<div class="container py-5">
+    <h1 class="mb-4">Tableau de Bord</h1>
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h3>{{ total_orders }}</h3>
+                    <p>Commandes Totales</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h3>€{{ total_revenue|floatformat:2 }}</h3>
+                    <p>Revenu Total</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <h3>{{ top_dish.name|default:"Aucun" }}</h3>
+                    <p>Plat le + vendu</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <h3>{{ reservations_today }}</h3>
+                    <p>Réservations Aujourd'hui</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
